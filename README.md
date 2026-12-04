@@ -1,0 +1,1 @@
+# bakhlany_hakaton_sklad
