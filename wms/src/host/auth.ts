@@ -1,28 +1,102 @@
-import type { User } from '../module'
+import type { Role, User } from '../module'
 
-/** Демо-авторизация ХОСТА (не часть модуля). В реальной системе здесь SSO / бэкенд */
-const USERS: Record<string, { pass: string; user: User }> = {
-  admin: { pass: 'admin', user: { login: 'admin', role: 'admin', name: 'Администратор' } },
-  operator: { pass: 'operator', user: { login: 'operator', role: 'operator', name: 'Оператор' } },
-  keeper: { pass: 'keeper', user: { login: 'keeper', role: 'keeper', name: 'Кладовщик' } },
+const API = 'http://127.0.0.1:8080'
+const USER_KEY = 'wms:user_v1'
+export const TOKEN_KEY = 'wms:token_v1'
+
+const VALID_ROLES: Role[] = ['admin', 'operator', 'keeper']
+
+function parseRole(raw: unknown): Role | null {
+  const mapped = raw === 'storekeeper' ? 'keeper' : raw
+  return VALID_ROLES.includes(mapped as Role) ? (mapped as Role) : null
 }
-const SESSION = 'wms_host_user', PW = 'wms_host_pw'
-const read = <T,>(k: string, d: T): T => { try { return JSON.parse(localStorage.getItem(k) || '') as T } catch { return d } }
-const overrides = read<Record<string, string>>(PW, {})
-const passOf = (login: string) => overrides[login] ?? USERS[login].pass
+
+export function getToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY)
+  } catch {
+    return null
+  }
+}
 
 export const hostAuth = {
-  restore: (): User | null => read<User | null>(SESSION, null),
-  login(login: string, pass: string): User | null {
-    const u = USERS[login.trim().toLowerCase()]
-    if (!u || passOf(u.user.login) !== pass) return null
-    localStorage.setItem(SESSION, JSON.stringify(u.user)); return u.user
+  restore(): User | null {
+    try {
+      const raw = localStorage.getItem(USER_KEY)
+      const token = localStorage.getItem(TOKEN_KEY)
+      if (!raw || !token) return null
+      const parsed = JSON.parse(raw)
+      const role = parseRole(parsed.role)
+      if (!role) {
+        this.logout()
+        return null
+      }
+      return { ...parsed, role }
+    } catch {
+      this.logout()
+      return null
+    }
   },
-  logout: () => localStorage.removeItem(SESSION),
-  changePassword(login: string, oldP: string, newP: string): string | null {
-    if (passOf(login) !== oldP) return 'Текущий пароль указан неверно'
-    if (newP.length < 4) return 'Новый пароль: не менее 4 символов'
-    if (newP === oldP) return 'Новый пароль совпадает с текущим'
-    overrides[login] = newP; localStorage.setItem(PW, JSON.stringify(overrides)); return null
+
+  async login(login: string, password: string): Promise<User> {
+    if (!login.trim() || !password) {
+      throw new Error('Введите логин и пароль')
+    }
+
+    const res = await fetch(`${API}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ login: login.trim(), password }),
+    })
+
+    if (!res.ok) {
+      let msg = 'Неверный логин или пароль'
+      try {
+        const err = await res.json()
+        if (err.detail) msg = err.detail
+      } catch {
+        /* ignore */
+      }
+      throw new Error(msg)
+    }
+
+    const data = await res.json()
+    const role = parseRole(data.role)
+    if (!role) {
+      throw new Error('Ошибка авторизации: недопустимая роль пользователя')
+    }
+
+    const token: string = data.access_token
+    const user: User = {
+      login: data.login,
+      name: data.full_name || data.name || data.login,
+      role,
+    }
+
+    localStorage.setItem(TOKEN_KEY, token)
+    localStorage.setItem(USER_KEY, JSON.stringify(user))
+    return user
+  },
+
+  logout() {
+    localStorage.removeItem(TOKEN_KEY)
+    localStorage.removeItem(USER_KEY)
+  },
+
+  async changePassword(_login: string, oldPassword: string, newPassword: string): Promise<string | null> {
+    const token = getToken()
+    const res = await fetch(`${API}/auth/change-password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ old_password: oldPassword, new_password: newPassword }),
+    })
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}))
+      return err.detail || 'Не удалось сменить пароль'
+    }
+    return null
   },
 }

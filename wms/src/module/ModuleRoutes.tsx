@@ -6,26 +6,27 @@ import MobileLayout from '../layouts/MobileLayout'
 import Stub from '../pages/Stub'
 import Overview from '../pages/Overview'
 import Tasks from '../pages/Tasks'
-import Stock from '../pages/Stock'
 import MapPage from '../pages/MapPage'
 import Journal from '../pages/Journal'
-import Products from '../pages/Products'
 import TaskList from '../pages/m/TaskList'
 import TaskCard from '../pages/m/TaskCard'
 import TaskResult from '../pages/m/TaskResult'
 import Scan from '../pages/m/Scan'
+import Voice from '../pages/m/Voice'
 import MobileJournal from '../pages/m/Journal'
 import DbPage from '../pages/admin/Db'
 import Requests from '../pages/admin/Requests'
 import Upload from '../pages/admin/Upload'
+import { FEATURES } from '../features'
+import { featurePages } from '../features/registry'
 
 const PAGES: Record<string, JSX.Element> = {
-  '/': <Overview />, '/tasks': <Tasks />, '/stock': <Stock />, '/map': <MapPage />, '/journal': <Journal />, '/products': <Products />,
+  ...featurePages(FEATURES),
+  '/': <Overview />, '/tasks': <Tasks />, '/map': <MapPage />, '/journal': <Journal />,
   '/admin/db': <DbPage />, '/admin/requests': <Requests />, '/admin/upload': <Upload />,
-  '/m/tasks': <TaskList />, '/m/scan': <Scan />, '/m/journal': <MobileJournal />,
+  '/m/tasks': <TaskList />, '/m/scan': <Scan />, '/m/voice': <Voice />, '/m/journal': <MobileJournal />,
 }
 
-/** Интерфейс выбирается по роли пользователя: operator/admin — Desktop, keeper — Mobile */
 export function ModuleRoutes() {
   const { user } = useAuth()
   const nav = useNav()

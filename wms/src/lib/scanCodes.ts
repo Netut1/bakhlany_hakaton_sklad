@@ -7,7 +7,7 @@ import type { Location, Product } from '../api/types'
 
 // В тексте кейса адрес написан кириллицей («А-1-1»), в QR-этикетках — латиницей.
 const HOMOGLYPHS: Record<string, string> = { А: 'A', В: 'B', С: 'C', Е: 'E', Н: 'H', К: 'K', М: 'M', О: 'O', Р: 'P', Т: 'T', Х: 'X' }
-const latinize = (s: string) => s.replace(/[АВСЕНКМОРТХ]/g, (c) => HOMOGLYPHS[c])
+export const latinize = (s: string) => s.replace(/[АВСЕНКМОРТХ]/g, (c) => HOMOGLYPHS[c])
 
 /** Убирает управляющие символы (CR/LF и GS от ТСД, нулевой ширины) и пробелы по краям */
 // eslint-disable-next-line no-control-regex
