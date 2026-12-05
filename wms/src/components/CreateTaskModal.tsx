@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Modal, Button, Input, Select, Segmented } from './ui'
-import { useWms } from '../store/wms'
-import { useAuth, useToast } from '../store/app'
+import { useWms } from '../module/hooks'
+import { useAuth, useToast } from '../module/hooks'
 import { cellQty } from '../api/selectors'
 import { TASK_LABEL, type TaskType } from '../api/types'
 

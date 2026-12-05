@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Button, Card, Badge, cx } from './ui'
 import { CreateTaskModal } from './CreateTaskModal'
-import { useWms } from '../store/wms'
+import { useWms } from '../module/hooks'
 import { byId, taskAddr } from '../api/selectors'
 import { TASK_LABEL, type TaskStatus } from '../api/types'
 

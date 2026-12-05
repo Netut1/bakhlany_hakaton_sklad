@@ -1,8 +1,8 @@
 import { Fragment, useRef, useState, type PointerEvent as RPE } from 'react'
 import { Plus, Minus } from 'lucide-react'
 import { Card, cx } from './ui'
-import { useWms } from '../store/wms'
-import { useUi } from '../store/app'
+import { useWms } from '../module/hooks'
+import { useConfig, useUi } from '../module/hooks'
 import { cellQty, searchCells } from '../api/selectors'
 
 /** Общая логика для 2D и 3D: состояние ячеек (выбрана / найдена / в операции / ошибка) */
@@ -21,6 +21,7 @@ type View = ReturnType<typeof useCellView>
 
 export function WarehouseMap() {
   const v = useCellView()
+  const allow3d = useConfig().features?.map3d !== false
   const [mode, setMode] = useState<'2d' | '3d'>('2d')
   const [zoom, setZoom] = useState(1)
   const z = (d: number) => setZoom(Math.min(1.6, Math.max(0.8, +(zoom + d).toFixed(1))))
@@ -29,17 +30,19 @@ export function WarehouseMap() {
   return (
     <Card title="Карта склада" action={
       <div className="flex items-center gap-2">
-        <div className="inline-flex rounded-full bg-empty p-0.5 text-xs font-bold">
-          <button className={pill('2d')} onClick={() => setMode('2d')}>2D</button>
-          <button className={pill('3d')} onClick={() => setMode('3d')}>3D</button>
-        </div>
+        {allow3d && (
+          <div className="inline-flex rounded-full bg-empty p-0.5 text-xs font-bold">
+            <button className={pill('2d')} onClick={() => setMode('2d')}>2D</button>
+            <button className={pill('3d')} onClick={() => setMode('3d')}>3D</button>
+          </div>
+        )}
         <div className="flex flex-col overflow-hidden rounded-lg border border-line">
           <button onClick={() => z(0.2)} aria-label="Приблизить" className="grid h-5 w-6 place-items-center hover:bg-accent"><Plus size={12} /></button>
           <button onClick={() => z(-0.2)} aria-label="Отдалить" className="grid h-5 w-6 place-items-center border-t border-line hover:bg-accent"><Minus size={12} /></button>
         </div>
       </div>
     }>
-      {mode === '2d' ? <Grid2D v={v} zoom={zoom} /> : <Scene3D v={v} zoom={zoom} />}
+      {mode === '2d' || !allow3d ? <Grid2D v={v} zoom={zoom} /> : <Scene3D v={v} zoom={zoom} />}
       <div className="mt-3 flex flex-wrap gap-4 text-xs text-muted">
         <Legend c="bg-empty" t="Пусто" /><Legend c="bg-accent" t="Есть товар" /><Legend c="bg-warn-bg" t="Выбрана / в операции" /><Legend c="bg-danger-bg" t="Ошибка" />
       </div>

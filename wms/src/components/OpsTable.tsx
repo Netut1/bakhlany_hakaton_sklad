@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Table, Badge, type Col } from './ui'
-import { useWms } from '../store/wms'
+import { useWms } from '../module/hooks'
 import { byId, fmtTime } from '../api/selectors'
 import { TASK_LABEL, endpoints, type Operation } from '../api/types'
 

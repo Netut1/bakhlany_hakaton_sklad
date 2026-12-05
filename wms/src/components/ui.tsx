@@ -1,8 +1,8 @@
 import { useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes, type ReactNode, type ElementType } from 'react'
 import { Check, X, AlertCircle, Info } from 'lucide-react'
-import { useToast } from '../store/app'
+import { useToast } from '../module/hooks'
 
-export const cx = (...a: (string | false | undefined)[]) => a.filter(Boolean).join(' ')
+export const cx = (...a: (string | false | null | undefined)[]) => a.filter(Boolean).join(' ')
 
 // ---- Button ----
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' | 'danger'; big?: boolean }

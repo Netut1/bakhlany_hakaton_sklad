@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Search } from 'lucide-react'
 import { Card, Input, Table, type Col } from '../components/ui'
-import { useWms } from '../store/wms'
+import { useWms } from '../module/hooks'
 import { productCells, productQty } from '../api/selectors'
 import type { Product } from '../api/types'
 

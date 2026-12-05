@@ -1,7 +1,7 @@
-import { LOCATIONS, PRODUCTS, STOCK } from './seed'
-import type { NewTask, Operation, Result, ScanResult, Snapshot, StockRow, Task, WmsApi } from './types'
+import { LOCATIONS, PRODUCTS, STOCK } from '../../api/seed'
+import type { NewTask, Operation, Result, ScanResult, Snapshot, StockRow, Task, WmsApi } from '../../api/types'
 
-export const STORAGE_KEY = 'wms_state_v1'
+export const STORAGE_KEY = 'wms:state_v1'   // тот же ключ, что в README («Сброс демо-данных»)
 type State = Snapshot & { nextTaskId: number; nextOpId: number }
 
 const at = (h: number, m: number) => { const d = new Date(); d.setHours(h, m, 0, 0); return d.toISOString() }
@@ -71,7 +71,8 @@ function logOp(s: State, t: Task, qty: number, status: Operation['status'], oper
   })
 }
 
-export const api: WmsApi = {
+export function createMockData(): WmsApi {
+  return {
   async snapshot() {
     await delay()
     const { nextTaskId, nextOpId, ...snap } = load(); void nextTaskId; void nextOpId
@@ -147,4 +148,12 @@ export const api: WmsApi = {
   async resetDemo() {
     const v = load().version; const n = seed(); n.version = v + 1; save(n)
   },
+
+  /** Синхронизация между вкладками/окнами одного браузера (localStorage → событие storage) */
+  subscribe(onChange) {
+    const h = (e: StorageEvent) => { if (e.key === STORAGE_KEY) onChange() }
+    window.addEventListener('storage', h)
+    return () => window.removeEventListener('storage', h)
+  },
+  }
 }

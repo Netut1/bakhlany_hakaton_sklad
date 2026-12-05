@@ -1,8 +1,8 @@
 import { useState, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Menu, Search, Bell, Sun, Moon, ChevronDown, Home, LogOut, Settings } from 'lucide-react'
-import { useAuth, useTheme, useUi } from '../store/app'
-import { useWms } from '../store/wms'
+import { useAuth, useConfig, useTheme, useUi } from '../module/hooks'
+import { useWms } from '../module/hooks'
 import { ROLE_LABEL } from '../config/nav'
 
 export function ThemeToggle({ className = '' }: { className?: string }) {
@@ -57,6 +57,7 @@ export function Bell_({ count = 0 }: { count?: number }) {
 interface Props { onMenu: () => void; onSettings?: () => void; withSearch?: boolean }
 export function Topbar({ onMenu, onSettings, withSearch }: Props) {
   const { query, setQuery, setCell } = useUi()
+  const cfg = useConfig()
   const nav = useNavigate(), { pathname } = useLocation()
   const locations = useWms((s) => s.locations)
   const waiting = useWms((s) => s.tasks.filter((t) => t.status === 'waiting').length)
@@ -72,7 +73,7 @@ export function Topbar({ onMenu, onSettings, withSearch }: Props) {
       {withSearch && (
         <>
           <button className="hidden h-10 items-center gap-2 rounded-xl border border-line bg-card px-3 text-sm font-medium md:flex">
-            <Home size={16} /> Основной склад <ChevronDown size={16} className="text-muted" />
+            <Home size={16} /> {cfg.warehouseName ?? 'Основной склад'} <ChevronDown size={16} className="text-muted" />
           </button>
           <label className="relative max-w-xl flex-1">
             <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />

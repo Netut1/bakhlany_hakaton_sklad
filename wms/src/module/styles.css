@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Все стили модуля живут под .wms-root: библиотека не ломает стили хоста и не зависит от них */
+.wms-root {
+  --bg:#F3F5F4; --card:#FFFFFF; --line:#E3E8E5; --fg:#14211B; --muted:#6B7A72;
+  --primary:#0B5D3B; --primary-h:#084A2F; --accent:#DFF3E3; --on-accent:#0B5D3B;
+  --side:#0B5D3B; --side-h:#0E7048;
+  --warn:#B7791F; --warn-bg:#FFF1B8; --danger:#C53030; --danger-bg:#FDE4E4;
+  --info:#2B6CB0; --info-bg:#E2EEFB; --empty:#EEF0EF; --ok:#1E8E4E;
+  color-scheme: light;
+}
+.wms-root[data-theme='dark'] {
+  --bg:#0F1613; --card:#17211C; --line:#26342D; --fg:#E7EFEA; --muted:#8FA298;
+  --primary:#1F9D63; --primary-h:#26B573; --accent:#1D3A2B; --on-accent:#8EE0B0;
+  --side:#0A3F29; --side-h:#115236;
+  --warn:#F2C94C; --warn-bg:#4A3E12; --danger:#F27B7B; --danger-bg:#4A1F1F;
+  --info:#7FB4F0; --info-bg:#1B2F46; --empty:#202B26; --ok:#4FD18A;
+  color-scheme: dark;
+}
+
+/* Минимальный reset вместо глобального preflight (он отключён в tailwind.config.js) */
+.wms-root { background: var(--bg); color: var(--fg); font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; line-height: 1.5; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+.wms-root *, .wms-root *::before, .wms-root *::after { box-sizing: border-box; border: 0 solid var(--line); }
+.wms-root h1, .wms-root h2, .wms-root h3, .wms-root p, .wms-root ul, .wms-root ol { margin: 0; }
+.wms-root h1, .wms-root h2, .wms-root h3 { font-size: inherit; font-weight: inherit; }
+.wms-root ul, .wms-root ol { list-style: none; padding: 0; }
+.wms-root a { color: inherit; text-decoration: inherit; }
+.wms-root table { border-collapse: collapse; text-indent: 0; }
+.wms-root svg { display: block; vertical-align: middle; }
+.wms-root button, .wms-root input, .wms-root select, .wms-root textarea { font: inherit; color: inherit; margin: 0; }
+.wms-root button { background: transparent; cursor: pointer; }
+.wms-root button:disabled { cursor: default; }
+.wms-root input::placeholder { color: var(--muted); opacity: 1; }
+.wms-root code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .9em; }
+
+@keyframes wms-scan { 0% { top: 6%; } 100% { top: 92%; } }
+.wms-root .scanline { position: absolute; left: 8%; right: 8%; height: 2px; background: #4ade80; box-shadow: 0 0 12px #4ade80; animation: wms-scan 1.8s ease-in-out infinite alternate; }

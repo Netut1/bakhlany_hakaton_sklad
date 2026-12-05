@@ -1,7 +1,7 @@
 import { Package, Layers } from 'lucide-react'
 import { Card } from './ui'
-import { useWms } from '../store/wms'
-import { useUi } from '../store/app'
+import { useWms } from '../module/hooks'
+import { useUi } from '../module/hooks'
 import { byId, cellItems } from '../api/selectors'
 
 export function CellPanel() {

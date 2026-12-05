@@ -24,16 +24,23 @@ export type ScanResult =
   | { ok: true; product: Product }
   | { ok: false; kind: 'unknown' | 'mismatch'; error: string; product?: Product }
 
+export type ReqStatus = 'new' | 'approved' | 'rejected'
+export interface Msg { from: 'user' | 'admin'; text: string; time: string }
+export interface Req { id: number; user: string; role: 'admin' | 'operator' | 'keeper'; subject: string; status: ReqStatus; messages: Msg[] }
+
 export interface NewTask { type: TaskType; productId: string; source?: string | null; target?: string | null; qty: number }
 
-/** Контракт, который потом заменится на FastAPI-клиент */
+/** Порт данных склада. Реальный бэкенд (FastAPI и т.д.) реализует этот интерфейс */
 export interface WmsApi {
   snapshot(): Promise<Snapshot>
   createTask(input: NewTask, operator: string): Promise<Result<Task>>
   startTask(id: number): Promise<Result<Task>>
   scan(code: string, expectedProductId?: string): Promise<ScanResult>
   confirmTask(id: number, p: { qty: number; code: string; operator: string }): Promise<Result<Task>>
-  resetDemo(): Promise<void>
+  /** необязательно: сброс демо-данных (есть только у mock) */
+  resetDemo?(): Promise<void>
+  /** необязательно: push-уведомления об изменениях (WebSocket/SSE). Возвращает функцию отписки */
+  subscribe?(onChange: () => void): () => void
 }
 
 export const endpoints = (t: Pick<Task, 'type' | 'source' | 'target'>) => ({

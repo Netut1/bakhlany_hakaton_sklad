@@ -5,7 +5,7 @@ import { WarehouseMap } from '../components/WarehouseMap'
 import { CellPanel } from '../components/CellPanel'
 import { ActiveTasks } from '../components/ActiveTasks'
 import { OpsTable } from '../components/OpsTable'
-import { useWms } from '../store/wms'
+import { useWms } from '../module/hooks'
 import { isToday, occupiedCells, positions } from '../api/selectors'
 
 export default function Overview() {

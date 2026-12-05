@@ -1,6 +1,9 @@
 const v = (n) => `var(--${n})`
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
+  // изоляция: все утилиты работают только внутри .wms-root, глобальный preflight отключён
+  important: '.wms-root',
+  corePlugins: { preflight: false },
   theme: {
     extend: {
       fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },

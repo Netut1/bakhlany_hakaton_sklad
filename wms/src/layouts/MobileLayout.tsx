@@ -4,12 +4,13 @@ import { Menu, X } from 'lucide-react'
 import { Sidebar } from '../components/Sidebar'
 import { Bell_, ProfileMenu, ThemeToggle } from '../components/Topbar'
 import { NAV } from '../config/nav'
-import { useSync, useWms } from '../store/wms'
+import { useNav, useSync, useWms } from '../module/hooks'
 
 export default function MobileLayout() {
   const [open, setOpen] = useState(false)
   useSync()
-  const ready = useWms((s) => s.ready)
+  const ready = useWms((s) => s.ready), error = useWms((s) => s.error)
+  const navItems = useNav()
   const { pathname } = useLocation()
   const newCount = useWms((s) => s.tasks.filter((t) => t.status === 'waiting' || t.status === 'planned').length)
   const title = pathname.endsWith('/result') ? 'Результат'
@@ -24,11 +25,11 @@ export default function MobileLayout() {
           <h1 className="flex-1 truncate text-lg font-bold">{title}</h1>
           <ThemeToggle /><Bell_ count={newCount} /><ProfileMenu />
         </header>
-        <main className="flex-1 overflow-y-auto p-4">{ready ? <Outlet /> : <p className="text-muted">Загрузка…</p>}</main>
+        <main className="flex-1 overflow-y-auto p-4">{ready ? <Outlet /> : error ? <p className="text-danger">Не удалось загрузить данные: {error}</p> : <p className="text-muted">Загрузка…</p>}</main>
 
         {open && (
           <div className="absolute inset-0 z-30 flex">
-            <Sidebar items={NAV.keeper} onNavigate={() => setOpen(false)} className="w-72 shadow-card" />
+            <Sidebar items={navItems} onNavigate={() => setOpen(false)} className="w-72 shadow-card" />
             <button className="flex-1 bg-black/40" onClick={() => setOpen(false)} aria-label="Закрыть">
               <X className="m-4 text-white" />
             </button>
