@@ -1,7 +1,7 @@
 import { LOCATIONS, PRODUCTS, STOCK } from '../../api/seed'
 import type { NewTask, Operation, Result, ScanResult, Snapshot, StockRow, Task, WmsApi } from '../../api/types'
 
-export const STORAGE_KEY = 'wms:state_v1'   // тот же ключ, что в README («Сброс демо-данных»)
+export const STORAGE_KEY = 'wms:state_v1'
 type State = Snapshot & { nextTaskId: number; nextOpId: number }
 
 const at = (h: number, m: number) => { const d = new Date(); d.setHours(h, m, 0, 0); return d.toISOString() }
@@ -73,87 +73,85 @@ function logOp(s: State, t: Task, qty: number, status: Operation['status'], oper
 
 export function createMockData(): WmsApi {
   return {
-  async snapshot() {
-    await delay()
-    const { nextTaskId, nextOpId, ...snap } = load(); void nextTaskId; void nextOpId
-    return snap
-  },
+    async snapshot() {
+      await delay()
+      const { nextTaskId, nextOpId, ...snap } = load(); void nextTaskId; void nextOpId
+      return snap
+    },
 
-  async createTask(input: NewTask, operator): Promise<Result<Task>> {
-    await delay()
-    const s = load()
-    const { type, productId, qty } = input
-    const source = type === 'placement' ? null : input.source ?? null
-    const target = type === 'pick' ? null : input.target ?? null
-    if (!Number.isInteger(qty) || qty <= 0) return err('Количество должно быть больше 0')
-    if (!s.products.some((p) => p.id === productId)) return err('Выберите товар')
-    const known = (id: string | null) => !!id && s.locations.some((l) => l.id === id)
-    if (type !== 'placement' && !known(source)) return err('Укажите ячейку-источник (откуда)')
-    if (type !== 'pick' && !known(target)) return err('Укажите ячейку назначения (куда)')
-    if (type === 'move' && source === target) return err('Ячейки откуда и куда должны различаться')
-    if (source) { const e = shortage(s, productId, source, qty); if (e) return err(e) }
-    const task: Task = { id: s.nextTaskId++, type, productId, source, target, qty, status: 'waiting', createdAt: new Date().toISOString(), assignedTo: 'keeper' }
-    s.tasks.unshift(task); s.version++; save(s)
-    void operator
-    return { ok: true, data: task }
-  },
+    async createTask(input: NewTask, operator): Promise<Result<Task>> {
+      await delay()
+      const s = load()
+      const { type, productId, qty } = input
+      const source = type === 'placement' ? null : input.source ?? null
+      const target = type === 'pick' ? null : input.target ?? null
+      if (!Number.isInteger(qty) || qty <= 0) return err('Количество должно быть больше 0')
+      if (!s.products.some((p) => p.id === productId)) return err('Выберите товар')
+      const known = (id: string | null) => !!id && s.locations.some((l) => l.id === id)
+      if (type !== 'placement' && !known(source)) return err('Укажите ячейку-источник (откуда)')
+      if (type !== 'pick' && !known(target)) return err('Укажите ячейку назначения (куда)')
+      if (type === 'move' && source === target) return err('Ячейки откуда и куда должны различаться')
+      if (source) { const e = shortage(s, productId, source, qty); if (e) return err(e) }
+      const task: Task = { id: s.nextTaskId++, type, productId, source, target, qty, status: 'waiting', createdAt: new Date().toISOString(), assignedTo: 'keeper' }
+      s.tasks.unshift(task); s.version++; save(s)
+      void operator
+      return { ok: true, data: task }
+    },
 
-  async startTask(id): Promise<Result<Task>> {
-    await delay()
-    const s = load(); const t = s.tasks.find((x) => x.id === id)
-    if (!t) return err('Задание не найдено')
-    if (t.status === 'planned' || t.status === 'waiting') { t.status = 'in_progress'; s.version++; save(s) }
-    return { ok: true, data: t }
-  },
+    async startTask(id): Promise<Result<Task>> {
+      await delay()
+      const s = load(); const t = s.tasks.find((x) => x.id === id)
+      if (!t) return err('Задание не найдено')
+      if (t.status === 'planned' || t.status === 'waiting') { t.status = 'in_progress'; s.version++; save(s) }
+      return { ok: true, data: t }
+    },
 
-  async scan(code, expectedProductId) {
-    await delay()
-    return scanIn(load(), code, expectedProductId)
-  },
+    async scan(code, expectedProductId) {
+      await delay()
+      return scanIn(load(), code, expectedProductId)
+    },
 
-  async confirmTask(id, { qty, code, operator }): Promise<Result<Task>> {
-    await delay()
-    const s = load(); const t = s.tasks.find((x) => x.id === id)
-    if (!t) return err('Задание не найдено')
-    if (t.status === 'done') return { ok: true, data: t, duplicate: true }   // идемпотентность: остатки не трогаем
+    async confirmTask(id, { qty, code, operator }): Promise<Result<Task>> {
+      await delay()
+      const s = load(); const t = s.tasks.find((x) => x.id === id)
+      if (!t) return err('Задание не найдено')
+      if (t.status === 'done') return { ok: true, data: t, duplicate: true }
 
-    const reject = (msg: string) => { logOp(s, t, qty, 'error', operator, msg); s.version++; save(s); return err(msg) }
-    if (!Number.isInteger(qty) || qty <= 0) return reject('Количество должно быть больше 0')
-    const sc = scanIn(s, code, t.productId)
-    if (!sc.ok) return reject(sc.error)
+      const reject = (msg: string) => { logOp(s, t, qty, 'error', operator, msg); s.version++; save(s); return err(msg) }
+      if (!Number.isInteger(qty) || qty <= 0) return reject('Количество должно быть больше 0')
+      const sc = scanIn(s, code, t.productId)
+      if (!sc.ok) return reject(sc.error)
 
-    // атомарность: правим копию остатков, фиксируем только если всё прошло
-    const stock = s.stock.map((r) => ({ ...r }))
-    const bump = (loc: string, d: number) => {
-      const row = stock.find((r) => r.productId === t.productId && r.locationId === loc)
-      if (row) row.qty += d; else stock.push({ productId: t.productId, locationId: loc, qty: d, lot: lotOf(t.productId) })
-    }
-    if (t.source) {
-      const e = shortage({ ...s, stock }, t.productId, t.source, qty)
-      if (e) return reject(e)
-      bump(t.source, -qty)
-    }
-    if (t.target) {
-      const cap = s.locations.find((l) => l.id === t.target)!.capacity, used = totalAt(stock, t.target)
-      if (used + qty > cap) return reject(`Ячейка ${t.target} переполнена: занято ${used} из ${cap}, добавляется ${qty}`)
-      bump(t.target, qty)
-    }
-    s.stock = stock.filter((r) => r.qty > 0)
-    t.status = 'done'; t.actualQty = qty; t.doneAt = new Date().toISOString()
-    logOp(s, t, qty, 'done', operator)
-    s.version++; save(s)
-    return { ok: true, data: t }
-  },
+      const stock = s.stock.map((r) => ({ ...r }))
+      const bump = (loc: string, d: number) => {
+        const row = stock.find((r) => r.productId === t.productId && r.locationId === loc)
+        if (row) row.qty += d; else stock.push({ productId: t.productId, locationId: loc, qty: d, lot: lotOf(t.productId) })
+      }
+      if (t.source) {
+        const e = shortage({ ...s, stock }, t.productId, t.source, qty)
+        if (e) return reject(e)
+        bump(t.source, -qty)
+      }
+      if (t.target) {
+        const cap = s.locations.find((l) => l.id === t.target)!.capacity, used = totalAt(stock, t.target)
+        if (used + qty > cap) return reject(`Ячейка ${t.target} переполнена: занято ${used} из ${cap}, добавляется ${qty}`)
+        bump(t.target, qty)
+      }
+      s.stock = stock.filter((r) => r.qty > 0)
+      t.status = 'done'; t.actualQty = qty; t.doneAt = new Date().toISOString()
+      logOp(s, t, qty, 'done', operator)
+      s.version++; save(s)
+      return { ok: true, data: t }
+    },
 
-  async resetDemo() {
-    const v = load().version; const n = seed(); n.version = v + 1; save(n)
-  },
+    async resetDemo() {
+      const v = load().version; const n = seed(); n.version = v + 1; save(n)
+    },
 
-  /** Синхронизация между вкладками/окнами одного браузера (localStorage → событие storage) */
-  subscribe(onChange) {
-    const h = (e: StorageEvent) => { if (e.key === STORAGE_KEY) onChange() }
-    window.addEventListener('storage', h)
-    return () => window.removeEventListener('storage', h)
-  },
+    subscribe(onChange) {
+      const h = (e: StorageEvent) => { if (e.key === STORAGE_KEY) onChange() }
+      window.addEventListener('storage', h)
+      return () => window.removeEventListener('storage', h)
+    },
   }
 }

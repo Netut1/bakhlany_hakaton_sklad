@@ -4,12 +4,15 @@ import type { StoreApi } from 'zustand/vanilla'
 import { NAV, type NavItem } from '../config/nav'
 import type { Stores, WmsState, UiState, ScanState, ToastState, ThemeState, RequestsState } from './stores'
 import type { User, WmsAdapters, WmsConfig, WmsEvent } from './ports'
+import type { WmsServices } from '../features/contract'
 
 export type { ScanStatus } from './stores'
 export type { ReqStatus } from '../api/types'
 
 export interface Ctx extends Stores {
   adapters: WmsAdapters; config: WmsConfig; user: User; onLogout: () => void; emit: (e: WmsEvent) => void
+  /** Сервисы функциональных модулей (склад, товары, остатки, …) — см. src/features */
+  services: WmsServices
 }
 export const ModuleContext = createContext<Ctx | null>(null)
 export function useCtx(): Ctx {
@@ -44,6 +47,8 @@ export function useAuth<T>(sel?: (a: AuthView) => T) {
 }
 
 export const useAdapters = () => useCtx().adapters
+/** Сервисы модулей: чистые функции над текущим состоянием склада. Для перерисовки при изменениях подписывайтесь через useWms */
+export const useServices = () => useCtx().services
 export const useConfig = () => useCtx().config
 export const useEmit = () => useCtx().emit
 

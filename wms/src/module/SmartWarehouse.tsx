@@ -3,6 +3,8 @@ import { HashRouter, MemoryRouter } from 'react-router-dom'
 import { useStore } from 'zustand'
 import { HOME } from '../config/nav'
 import { ToastHost } from '../components/ui'
+import { FEATURES } from '../features'
+import { buildServices } from '../features/registry'
 import { ModuleContext, type Ctx } from './hooks'
 import { ModuleRoutes } from './ModuleRoutes'
 import { createStores } from './stores'
@@ -24,7 +26,9 @@ export function SmartWarehouse({ user, adapters, config, onEvent, onLogout, clas
 
   // сторы живут, пока не сменились адаптеры
   const stores = useMemo(() => createStores(adapters, cfg, emit, storage), [adapters, emit, storage]) // eslint-disable-line react-hooks/exhaustive-deps
-  const value = useMemo<Ctx>(() => ({ ...stores, adapters, config: cfg, user, onLogout: onLogout ?? NOOP, emit }), [stores, adapters, cfg, user, onLogout, emit])
+  // сервисы модулей читают состояние из стора лениво, поэтому создаются один раз на экземпляр
+  const services = useMemo(() => buildServices(FEATURES, () => stores.wms.getState()), [stores])
+  const value = useMemo<Ctx>(() => ({ ...stores, services, adapters, config: cfg, user, onLogout: onLogout ?? NOOP, emit }), [stores, services, adapters, cfg, user, onLogout, emit])
   const theme = useStore(stores.theme, (s) => s.theme)
 
   const Router = cfg.routing === 'hash' ? HashRouter : MemoryRouter

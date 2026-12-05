@@ -1,0 +1,24 @@
+services:
+  db:
+    image: postgres:16
+    container_name: wms_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: wms
+      # Ключевой момент: принудительно установите английскую локаль, чтобы избежать ошибки кодировки 0xc2 в psycopg2
+      LANG: C
+      LC_ALL: C
+    ports:
+      - "5432:5432"
+    volumes:
+      - wms_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d wms"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  wms_pgdata:
