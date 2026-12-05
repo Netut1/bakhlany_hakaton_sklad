@@ -1,0 +1,14 @@
+services:
+  api:
+    build: .
+    container_name: smart-warehouse-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./wms-data:/app/wms-data
+      - ./data:/app/data:ro
+    environment:
+      DATABASE_URL: sqlite:////app/wms-data/wms.db
+      DATA_DIR: /app/data
+      SECRET_KEY: change-this-before-deployment
+    restart: unless-stopped
